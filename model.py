@@ -14,28 +14,35 @@ MODEL_PATH = "mnist_cnn.pth"
 
 
 class DigitCNN(nn.Module):
-    """A simple CNN for recognizing handwritten digits (0-9)."""
+    """LeNet-5 based CNN for recognizing handwritten digits (0-9).
+
+    Architecture follows LeCun et al. (1998) adapted for 28x28 MNIST input:
+      padding=2 on C1 pads the input to 32x32, matching the original design.
+    Activations use Tanh as in the original paper; pooling uses AvgPool2d.
+    """
 
     def __init__(self):
         super().__init__()
         self.features = nn.Sequential(
-            nn.Conv2d(1, 32, kernel_size=3, padding=1),
-            nn.ReLU(),
-            nn.Conv2d(32, 64, kernel_size=3, padding=1),
-            nn.ReLU(),
-            nn.MaxPool2d(2),
-            nn.Dropout(0.25),
-            nn.Conv2d(64, 128, kernel_size=3, padding=1),
-            nn.ReLU(),
-            nn.MaxPool2d(2),
-            nn.Dropout(0.25),
+            # C1: 1x28x28 → 6x28x28  (padding=2 simulates 32x32 input)
+            nn.Conv2d(1, 6, kernel_size=5, padding=2),
+            nn.Tanh(),
+            # S2: 6x28x28 → 6x14x14
+            nn.AvgPool2d(kernel_size=2, stride=2),
+            # C3: 6x14x14 → 16x10x10
+            nn.Conv2d(6, 16, kernel_size=5),
+            nn.Tanh(),
+            # S4: 16x10x10 → 16x5x5
+            nn.AvgPool2d(kernel_size=2, stride=2),
+            # C5: 16x5x5 → 120x1x1  (acts as a fully-connected conv layer)
+            nn.Conv2d(16, 120, kernel_size=5),
+            nn.Tanh(),
         )
         self.classifier = nn.Sequential(
-            nn.Flatten(),
-            nn.Linear(128 * 7 * 7, 256),
-            nn.ReLU(),
-            nn.Dropout(0.5),
-            nn.Linear(256, 10),
+            nn.Flatten(),           # 120x1x1 → 120
+            nn.Linear(120, 84),    # F6
+            nn.Tanh(),
+            nn.Linear(84, 10),     # Output: logits for digits 0–9
         )
 
     def forward(self, x):
